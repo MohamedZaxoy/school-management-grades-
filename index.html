@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elite Academy Portal - Secure</title>
+  <style>
+    :root {
+      --primary: #6366f1; --bg: #f8fafc; --card: #ffffff; --text: #0f172a;
+      --text-muted: #64748b; --border: #e2e8f0; --success: #10b981;
+      --danger: #ef4444; --warning: #f59e0b; --grade-hide: #cbd5e1; --progress-bg: #e2e8f0;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --text-muted: #94a3b8;
+      --border: #334155; --grade-hide: #475569; --progress-bg: #334155;
+    }
+
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; transition: 0.3s; }
+    
+    /* LOGIN OVERLAY */
+    #login-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: #0f172a; display: flex; align-items: center; justify-content: center; z-index: 9999;
+    }
+    .login-card {
+      background: white; padding: 40px; border-radius: 20px; text-align: center; width: 320px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    .login-card input { 
+      width: 100%; padding: 12px; margin: 15px 0; border-radius: 8px; border: 1px solid #e2e8f0; outline: none; text-align: center;
+    }
+
+    /* MAIN CONTENT */
+    .container { max-width: 1200px; margin: auto; padding: 20px; }
+    .hidden-app { display: none; }
+    
+    .header-box { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+    .search-bar { padding: 10px 20px; border-radius: 25px; border: 1px solid var(--border); background: var(--card); color: var(--text); width: 250px; outline: none; }
+    .btn { padding: 10px 18px; border-radius: 20px; cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text); font-weight: 600; font-size: 13px; }
+    .btn-export { background: var(--success); color: white; border: none; }
+
+    .class-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 15px; margin-bottom: 30px; }
+    .class-stat-card { background: var(--card); padding: 20px; border-radius: 16px; border: 1px solid var(--border); }
+    .progress-container { background: var(--progress-bg); height: 6px; border-radius: 10px; margin: 5px 0 10px 0; overflow: hidden; }
+    .progress-bar { height: 100%; width: 0%; background: var(--primary); transition: width 0.6s ease; }
+
+    .form-card { background: var(--card); padding: 20px; border-radius: 16px; display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 40px; border: 1px solid var(--border); }
+    input, select { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+    .submit-btn { background: var(--primary); color: white; border: none; padding: 0 25px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+
+    .grid-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+    .subject-card { background: var(--card); border-radius: 12px; padding: 15px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 10px; color: var(--text-muted); padding: 10px 0; text-transform: uppercase; }
+    td { padding: 12px 0; border-top: 1px solid var(--border); font-size: 13px; }
+
+    .risk-icon { color: var(--danger); font-weight: bold; margin-left: 5px; }
+    .date-text { font-size: 10px; color: var(--text-muted); display: block; }
+    .grade-box { display: flex; align-items: center; gap: 8px; }
+    .hidden-grade { background: var(--grade-hide); color: transparent; border-radius: 4px; padding: 2px 6px; font-weight: 700; transition: 0.2s; }
+    .revealed .hidden-grade.pass-text { color: var(--success); background: transparent; }
+    .revealed .hidden-grade.fail-text { color: var(--danger); background: transparent; }
+    .toggle-eye, .delete-btn { cursor: pointer; background: none; border: none; font-size: 14px; }
+    .hidden-row { display: none !important; }
+  </style>
+</head>
+<body data-theme="light">
+
+  <div id="login-overlay">
+    <div class="login-card">
+      <h2 style="color:#1e293b; margin:0">School Access</h2>
+      <p style="color:#64748b; font-size: 12px;">Enter your credentials to continue</p>
+      <input type="password" id="passInput" placeholder="Access Password" onkeydown="if(event.key==='Enter') checkPass()">
+      <button class="submit-btn" style="width:100%; padding: 12px" onclick="checkPass()">Unlock Portal</button>
+      <p id="login-err" style="color:var(--danger); font-size: 11px; margin-top: 10px; display:none">Access Denied</p>
+    </div>
+  </div>
+
+  <div id="main-app" class="hidden-app">
+    <div class="container">
+      <div class="header-box">
+        <h1>Academy Portal</h1>
+        <input type="text" id="globalSearch" class="search-bar" placeholder="🔍 Search records..." onkeyup="filterStudents()">
+        <div style="display:flex; gap:10px">
+          <button class="btn btn-export" onclick="exportToCSV()">📥 Export Report</button>
+          <button class="btn" onclick="toggleTheme()">🌓 Theme</button>
+        </div>
+      </div>
+
+      <div class="class-stats-grid" id="stats-container"></div>
+
+      <div class="form-card">
+        <input type="text" id="name" placeholder="Full Name" required />
+        <select id="class"><option value="A">Class A</option><option value="B">Class B</option><option value="C">Class C</option><option value="D">Class D</option></select>
+        <select id="subject"><option>Math</option><option>Physics</option><option>Chemistry</option><option>English</option></select>
+        <input type="password" id="degree" placeholder="Grade" required />
+        <button class="submit-btn" id="addBtn">Add Student</button>
+      </div>
+
+      <div id="main-display"></div>
+    </div>
+  </div>
+
+  <script>
+    const MASTER_PASS = "admin123";
+    const classes = ['A', 'B', 'C', 'D'];
+    const subjects = ['Math', 'Physics', 'Chemistry', 'English'];
+    let schoolData = JSON.parse(localStorage.getItem('academyDataV4')) || { A: [], B: [], C: [], D: [] };
+
+    function checkPass() {
+      const val = document.getElementById('passInput').value;
+      if(val === MASTER_PASS) {
+        document.getElementById('login-overlay').style.display = 'none';
+        document.getElementById('main-app').classList.remove('hidden-app');
+        initUI();
+      } else {
+        document.getElementById('login-err').style.display = 'block';
+      }
+    }
+
+    function toggleTheme() {
+      const body = document.body;
+      body.setAttribute('data-theme', body.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+    }
+
+    function initUI() {
+      const stats = document.getElementById('stats-container');
+      const main = document.getElementById('main-display');
+      stats.innerHTML = ''; main.innerHTML = '';
+      
+      classes.forEach(c => {
+        stats.innerHTML += `
+          <div class="class-stat-card">
+            <h4>Class ${c} Overview</h4>
+            <span style="font-size:11px">AVERAGE: <span id="txt-avg-${c}">0%</span></span>
+            <div class="progress-container"><div class="progress-bar" id="bar-avg-${c}"></div></div>
+            <span style="font-size:11px">PASS RATE: <span id="txt-pass-${c}">0%</span></span>
+            <div class="progress-container"><div class="progress-bar" style="background:var(--success)" id="bar-pass-${c}"></div></div>
+          </div>`;
+
+        let html = `<h3>Class ${c}</h3><div class="grid-layout">`;
+        subjects.forEach(s => {
+          html += `<div class="subject-card"><strong>${s}</strong>
+            <table><thead><tr><th>Student</th><th>Grade</th><th></th></tr></thead>
+            <tbody id="tbl_${c}_${s}"></tbody></table></div>`;
+        });
+        main.innerHTML += html + `</div><br><br>`;
+      });
+
+      classes.forEach(c => {
+        schoolData[c].forEach(record => renderRow(c, record));
+        updateStats(c);
+      });
+    }
+
+    function renderRow(cls, record) {
+      const isFail = record.grade < 50;
+      const row = document.createElement('tr');
+      row.setAttribute('data-name', record.name.toLowerCase());
+      row.innerHTML = `
+        <td><strong>${record.name}</strong> ${isFail ? '<span class="risk-icon" title="At Risk">⚠️</span>' : ''}
+        <span class="date-text">${record.date}</span></td>
+        <td><div class="grade-box"><span class="hidden-grade ${isFail ? 'fail-text' : 'pass-text'}">${record.grade}</span>
+        <button class="toggle-eye" onclick="this.parentElement.classList.toggle('revealed')">👁️</button></div></td>
+        <td><button class="delete-btn" onclick="deleteRecord('${cls}', ${record.id}, this)">🗑️</button></td>`;
+      document.getElementById(`tbl_${cls}_${record.subject}`).appendChild(row);
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => {
+      const name = document.getElementById('name').value;
+      const cls = document.getElementById('class').value;
+      const sub = document.getElementById('subject').value;
+      const deg = parseInt(document.getElementById('degree').value);
+      if(!name || isNaN(deg)) return;
+
+      const record = { id: Date.now(), name, subject: sub, grade: deg, date: new Date().toLocaleString() };
+      schoolData[cls].push(record);
+      localStorage.setItem('academyDataV4', JSON.stringify(schoolData));
+      renderRow(cls, record);
+      updateStats(cls);
+      document.getElementById('name').value = ''; document.getElementById('degree').value = '';
+    });
+
+    function deleteRecord(cls, id, btn) {
+      if(!confirm("Delete this entry?")) return;
+      schoolData[cls] = schoolData[cls].filter(d => d.id !== id);
+      localStorage.setItem('academyDataV4', JSON.stringify(schoolData));
+      btn.closest('tr').remove();
+      updateStats(cls);
+    }
+
+    function updateStats(cls) {
+      const data = schoolData[cls];
+      const avg = data.length ? Math.round(data.reduce((a,b)=>a+b.grade,0)/data.length) : 0;
+      const passes = data.length ? Math.round((data.filter(d=>d.grade>=50).length/data.length)*100) : 0;
+      document.getElementById(`txt-avg-${cls}`).textContent = avg + "%";
+      document.getElementById(`bar-avg-${cls}`).style.width = avg + "%";
+      document.getElementById(`txt-pass-${cls}`).textContent = passes + "%";
+      document.getElementById(`bar-pass-${cls}`).style.width = passes + "%";
+    }
+
+    function filterStudents() {
+      const query = document.getElementById('globalSearch').value.toLowerCase();
+      document.querySelectorAll('tbody tr').forEach(row => {
+        row.classList.toggle('hidden-row', !row.getAttribute('data-name').includes(query));
+      });
+    }
+
+    function exportToCSV() {
+      let csv = "Class,Subject,Student,Grade,Status,Date\n";
+      classes.forEach(c => schoolData[c].forEach(r => {
+        csv += `${c},${r.subject},${r.name},${r.grade},${r.grade>=50?'Pass':'Fail'},${r.date}\n`;
+      }));
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.setAttribute('href', url);
+      a.setAttribute('download', 'School_Report_2026.csv');
+      a.click();
+    }
+  </script>
+</body>
+</html>
